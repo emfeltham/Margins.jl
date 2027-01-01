@@ -136,6 +136,10 @@ function _normalize_request(model, data;
         warn::Bool=true)
     validate_required_args(model, data)
     validate_model_methods(model)
+    # Views, ranges and the chained columns of a multithreaded CSV.read become ordinary columns here,
+    # before anything reads the data
+    data = _materialize_table(data)
+    isnothing(reference_grid) || (reference_grid = DataFrame(_materialize_table(reference_grid); copycols=false))
     # The formula's variables, walked once per call and passed to every check that needs them
     # (on a 55-term formula a walk costs about 6 μs and 32 KB, and a call needed up to five)
     fvars = _get_model_formula_variables(model)

@@ -207,7 +207,7 @@ function second_differences(
     # Any Tables.jl source: the checks below read the columns restricted to the model's estimation
     # rows (FixedEffectModels' `esample`), as every computation from the request is. The request
     # itself gets the data and weights as given, and subsets them the same way.
-    data_cols = Tables.columntable(data)
+    data_cols = Tables.columntable(_materialize_table(data))
     (cols, _) = _estimation_subset(model, data_cols, weights)
     hasproperty(cols, modifier) || throw(ArgumentError("Modifier variable :$modifier not found in data. " *
         "Available columns: $(_column_list(cols))"))

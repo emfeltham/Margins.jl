@@ -62,6 +62,7 @@ suite_phase("Advanced Features")
     include("regression/test_profile_multi_categorical.jl")
     include("regression/test_zero_weight_contexts.jl")
     include("regression/test_missing_eltype_columns.jl")
+    include("regression/test_nonvector_columns.jl")   # views, ChainedVector, BitVector: same results as a copy
     include("regression/test_mixedmodels_link_without_main.jl")
     include("regression/test_pvalues_and_version.jl")
     include("regression/test_categorical_pool_alignment.jl")

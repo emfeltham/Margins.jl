@@ -76,18 +76,52 @@ end
 # `_check_model_vars_not_missing`.
 
 """
+    _materialize_column(col) -> AbstractVector
+
+Copy a numeric column that is not a `Vector` (a view, a range, the `ChainedVector` columns CSV.jl
+returns when it parses with several threads, an Arrow column) to a `Vector`, and a view or other
+wrapper of categorical values to a `CategoricalArray` with the same levels in the same order.
+Any other column is returned as is. The code below this point, and FormulaCompiler's, dispatches
+on `Vector` and `CategoricalArray`.
+"""
+_materialize_column(col::Union{Vector, CategoricalArrays.CategoricalArray}) = col
+function _materialize_column(col::AbstractVector)
+    T = nonmissingtype(eltype(col))
+    T === Union{} && return col                        # all missing
+    T <: Real && !(T <: Bool) && return convert(Vector{eltype(col)}, col)
+    # `copy` keeps the pool (level order, unused levels); the CategoricalArray constructor sorts it
+    T <: CategoricalArrays.CategoricalValue && return copy(col)
+    return col
+end
+_materialize_column(col) = col
+
+"""
+    _materialize_table(data)
+
+`data` itself when every column is already in the storage Margins works on (the usual case),
+otherwise a column table with the other columns materialized (`_materialize_column`). Called once
+where a request enters, so that every later step reads the same columns.
+"""
+function _materialize_table(data)
+    cols = Tables.columntable(data)
+    dense = map(_materialize_column, cols)
+    return all(map(===, values(dense), values(cols))) ? data : dense
+end
+
+"""
     _narrow_missing_eltype(col) -> AbstractVector
 
 Narrow a `Union{Missing, T}` column that holds no `missing` to a column of element type
 `T` (a `Vector{T}`, or a non-missing `CategoricalArray` with the same levels). Columns that
 do hold `missing` values, and columns without `Missing` in their element type, are returned
-unchanged.
+unchanged, except that views and other wrappers are materialized first (`_materialize_column`).
 
 The narrowed copy is a real `Vector`/`CategoricalArray` because FormulaCompiler's
 derivative and contrast machinery dispatches on those concrete types. It is made on every
 call, so in-place edits of the source are always picked up.
 """
-function _narrow_missing_eltype(col::AbstractVector)
+function _narrow_missing_eltype(source::AbstractVector)
+    col = _materialize_column(source)
     E = eltype(col)
     (E === Missing || !(Missing <: E)) && return col
     any(ismissing, col) && return col

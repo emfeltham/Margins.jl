@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 The format is inspired by Keep a Changelog. Unreleased changes go under "Unreleased" until a version is tagged.
 
+## Unreleased (3.1.1)
+
+### Fixed
+
+- **Effects of exactly 0 for columns that are not a `Vector` (silent wrong answer).** With the
+  default `backend=:ad`, population effects, elasticities and the model-level `second_differences`
+  of a floating-point variable were 0 with a standard error of 0, and no warning, when the column
+  was a view (`view(df, rows, :)`), a range, or a `SentinelArrays.ChainedVector`. CSV.jl 0.10
+  returns `ChainedVector` columns when it parses a file in several tasks, which it does by itself when Julia
+  has several threads (`julia -t4`; a 5,000-row file was enough), so ordinary data could be affected. `backend=:fd`, predictions and
+  effects at a reference grid were correct. The cause was in FormulaCompiler, fixed in 1.5.1,
+  which is now required; Margins also copies such columns to ordinary ones where a request enters.
+  **If you computed effects from data read by `CSV.read` with several threads, check for estimates of
+  exactly 0 and rerun them.**
+- A view or an Arrow table with a categorical column now works; it raised an error about
+  unsupported element types.
+
 ## v3.1.0 — 2026-11-06
 
 `Margins.VERSION` now refreshes when `Project.toml` changes, preventing a stale version
