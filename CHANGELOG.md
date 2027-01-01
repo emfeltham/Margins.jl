@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 The format is inspired by Keep a Changelog. Unreleased changes go under "Unreleased" until a version is tagged.
 
-## Unreleased (3.1.1)
+## v3.1.1 — 2027-01-01
 
 ### Fixed
 
